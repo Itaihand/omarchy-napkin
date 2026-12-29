@@ -1,7 +1,7 @@
 // Run with: node test/model.test.js
 const fs = require("fs"), path = require("path"), assert = require("assert")
 const source = fs.readFileSync(path.join(__dirname, "../Model.js"), "utf8").replace(".pragma library", "")
-const M = new Function(source + "; return { prune, upsert, without, parse, ago, resize, place, fit, NOTE_LIMIT, TEXT_LIMIT }")()
+const M = new Function(source + "; return { prune, upsert, without, parse, ago, resize, place, fit, NOTE_LIMIT, TEXT_LIMIT, readable }")()
 const now = 1e12, day = 864e5
 
 // A note lasts seven days, and blank ones are never kept.
@@ -29,6 +29,9 @@ assert.strictEqual(M.parse('{"corner":"right","height":300}', now).height, 300)
 
 assert.deepStrictEqual(M.ago(now - 90 * 60000, now), { unit: "h", count: 1 })
 assert.deepStrictEqual(M.ago(now, now), { unit: "now", count: 0 })
+
+// Only a history that can be understood is ever saved over.
+assert.deepStrictEqual(["", "\n", "{}", '{"notes":[', "[]", "null", "xxx"].map(M.readable), [true, true, true, false, false, false, false])
 
 // A tampered history can't bring in odd IDs, places or amounts.
 const evil = { id: 'x" }) os.execute("touch /tmp/pwned") --', text: "hi", at: now, pin: { screen: "A", workspace: 1 } }

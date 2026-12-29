@@ -50,6 +50,13 @@ function without(notes, id) {
   return notes.filter(function(n) { return n.id !== id })
 }
 
+// Whether a history file can be understood. An empty one is a new one.
+function readable(raw) {
+  if (!raw.trim()) return true
+  try { var data = JSON.parse(raw) } catch (e) { return false }
+  return !!data && typeof data === "object" && !Array.isArray(data)
+}
+
 function parse(raw, now) {
   var data = {}
   try { data = JSON.parse(raw || "{}") || {} } catch (e) { data = {} }

@@ -58,7 +58,7 @@ omarchy plugin add https://github.com/Itaihand/omarchy-napkin --enable
 
 ## What it stores
 
-Notes on screen live in memory, and only pinned ones are back after a restart. Every note, including thrown away ones, is also kept for 7 days (pinned ones for as long as they are pinned) in `~/.local/state/agentitai-napkin/history.json` so a crash loses nothing. The file is plain text in a folder only your user can read. Delete a single note for good from the history list. If that folder is a link, or belongs to someone else, nothing is written and notes stay in memory only.
+Notes on screen live in memory, and only pinned ones are back after a restart. Every note, including thrown away ones, is also kept for 7 days (pinned ones for as long as they are pinned) in `~/.local/state/agentitai-napkin/history.json` so a crash loses nothing. The file is plain text in a folder only your user can read. Delete a single note for good from the history list. If that folder is a link, or belongs to someone else, nothing is written and notes stay in memory only. A damaged or oversized history file is kept beside it as `history.recovered.*`.
 
 The plugin has no network access. It adds a few runtime Hyprland rules for its own surfaces and windows: no slide-in animation, and no border, shadow, rounding or title bar on pinned napkins. It changes no configuration files.
 
@@ -70,7 +70,7 @@ The paper is drawn by two shaders. After editing one, rebuild it:
 qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 -o shaders/paper.frag.qsb shaders/paper.frag
 ```
 
-Tests: `node test/model.test.js` and `node test/markdown.test.js`.
+Tests: `node test/model.test.js`, `node test/markdown.test.js` and `sh test/history.test.sh`.
 
 ## Remove
 

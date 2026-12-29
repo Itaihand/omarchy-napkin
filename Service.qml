@@ -332,7 +332,8 @@ Item {
   function colored(name) { color = name; write() }
   function sized(w, h) { userWidth = w; userHeight = h; write() }
 
-  // Off when the folder or file can't be trusted; notes then live in memory only.
+  // Saving starts only once the history has been read, or is known to be absent
+  // or put aside. If its folder can't be trusted, notes live in memory only.
   property bool storing: false
 
   function write() {
@@ -349,54 +350,68 @@ Item {
   }
   Timer { interval: 3600 * 1000; running: true; repeat: true; onTriggered: root.expire() }
 
-  // The folder must be ours alone before anything is read from it or written to
-  // it: a real directory and a real file, owned by this user, closed to others.
-  // The file is made here so that it starts out private; saving keeps its mode.
+  readonly property string historyTool: Qt.resolvedUrl("history.sh").toString().replace(/^file:\/\//, "")
+  function historyCommand(action) {
+    return ["timeout", "10", "sh", historyTool, action, stateDir, String(Model.FILE_LIMIT)]
+  }
+
+  // Reads the history once, within its limit. The text and the exit code can
+  // arrive in either order, and both are needed to know the read was complete.
   Process {
+    id: reader
+    property int code: -1
+    property bool finished: false
     running: true
-    command: ["sh", "-c", `
-      umask 077
-      dir=$1 file=$1/history.json limit=$2
-      [ ! -L "$dir" ] && mkdir -p -- "$dir" && [ -d "$dir" ] && [ -O "$dir" ] && chmod 700 -- "$dir" || exit 1
-      if [ -e "$file" ] || [ -L "$file" ]; then
-        [ ! -L "$file" ] && [ -f "$file" ] && [ -O "$file" ] && chmod 600 -- "$file" || exit 1
-        # Too big to be ours: set aside rather than read or lost.
-        [ "$(stat -c %s -- "$file")" -le "$limit" ] || mv -f -- "$file" "$dir/history.oversized.json" || exit 1
-      fi
-      [ -e "$file" ] || : > "$file"
-    `, "napkin", root.stateDir, String(Model.FILE_LIMIT)]
-    onExited: code => {
-      if (code !== 0) return console.warn("napkin: " + root.stateDir + " is not a private folder of yours; notes will not be saved")
-      root.storing = true
-      store.path = root.stateDir + "/history.json"
+    command: root.historyCommand("read")
+    stdout: StdioCollector {
+      id: history
+      onStreamFinished: { reader.finished = true; reader.settle() }
+    }
+    onExited: code => { reader.code = code; reader.settle() }
+    function settle() {
+      if (!finished || code < 0) return
+      if (code === 3) console.warn("napkin: the history file was too big and has been put aside in " + root.stateDir)
+      if (code === 0 && !Model.readable(history.text)) keeper.running = true
+      else if (code === 0 || code === 3) root.begin(code === 0 ? history.text : "")
+      else console.warn("napkin: " + root.stateDir + " is not a private folder of yours; notes will not be saved")
     }
   }
 
+  // A damaged history is kept, not written over.
+  Process {
+    id: keeper
+    command: root.historyCommand("aside")
+    onExited: code => {
+      console.warn("napkin: the history file could not be read" + (code === 0 ? " and has been put aside in " + root.stateDir : "; notes will not be saved"))
+      if (code === 0) root.begin("")
+    }
+  }
+
+  function begin(text) {
+    var state = Model.parse(text, Date.now())
+    corner = state.corner
+    color = state.color
+    userWidth = state.width
+    userHeight = state.height
+    // Keep anything typed before the history arrived.
+    var early = notes.length > 0
+    notes = notes.concat(state.notes)
+    storing = true
+    if (early) write()
+    state.notes.filter(n => n.pin).slice(0, Model.PIN_LIMIT).reverse().forEach(n => {
+      var note = add(n, "")
+      note.appear(false)
+      note.float()
+    })
+  }
+
+  // Only ever written to; history.sh does the reading.
   FileView {
     id: store
-    property bool ready: false
+    path: root.storing ? root.stateDir + "/history.json" : ""
+    preload: false
     atomicWrites: true
     printErrors: false
-    onLoaded: {
-      // Later loads are this shell's own writes.
-      if (ready) return
-      ready = true
-      var state = Model.parse(text(), Date.now())
-      root.corner = state.corner
-      root.color = state.color
-      root.userWidth = state.width
-      root.userHeight = state.height
-      // Keep anything typed before the file arrived.
-      var early = root.notes.length > 0
-      root.notes = root.notes.concat(state.notes)
-      if (early) root.write()
-      state.notes.filter(n => n.pin).slice(0, Model.PIN_LIMIT).reverse().forEach(n => {
-        var note = root.add(n, "")
-        note.appear(false)
-        note.float()
-      })
-    }
-    onLoadFailed: ready = true
     onSaveFailed: error => console.warn("napkin: could not save history:", error)
   }
 
