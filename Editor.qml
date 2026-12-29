@@ -43,7 +43,9 @@ Flickable {
   interactive: false
 
   function focusText() { edit.forceActiveFocus() }
-  function blocks() { return Markdown.fromHtml(edit.getFormattedText(0, edit.length)) }
+  // An empty note can still be an empty heading or list item, which only the
+  // whole document tells.
+  function blocks() { return Markdown.fromHtml(edit.length ? edit.getFormattedText(0, edit.length) : edit.text) }
   function markdown() { return edit.length ? Markdown.serialize(blocks()) : "" }
   function selectedMarkdown() {
     return Markdown.serialize(Markdown.fromHtml(edit.getFormattedText(edit.selectionStart, edit.selectionEnd)))
@@ -61,12 +63,19 @@ Flickable {
 
   function rebuild(next, start, end) {
     loading = true
-    edit.remove(0, edit.length)
-    edit.insert(0, Markdown.toHtml(next, theme))
+    var html = Markdown.toHtml(next, theme)
+    // Inserting an empty heading or list item into an empty note changes
+    // nothing, so a note that is only that is set outright.
+    if (next.length === 1 && !next[0].runs.length) edit.text = next[0].type === "p" ? "" : html
+    else {
+      edit.remove(0, edit.length)
+      edit.insert(0, html)
+    }
     if (start === end) edit.cursorPosition = Math.min(start, edit.length)
     else edit.select(start, Math.min(end, edit.length))
     loading = false
-    plainAt = -1
+    // The editor would carry a heading's bold into an emptied note.
+    plainAt = edit.length === 0 && next[0].type === "p" ? 0 : -1
     refresh()
     edited()
   }
