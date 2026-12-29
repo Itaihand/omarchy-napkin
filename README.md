@@ -1,4 +1,4 @@
-# Napkin
+# Napkin Notes
 
 Floating Markdown scratch notes for the Omarchy shell. Move the mouse into the bottom corner, type, and take the note with you. It never sends anything: Enter is always a new line.
 
