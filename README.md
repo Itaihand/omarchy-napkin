@@ -4,6 +4,8 @@ Floating Markdown scratch notes for the Omarchy shell. Move the mouse into the b
 
 ![Napkin](preview.png)
 
+More about it: [itai.is/projects/napkin](https://itai.is/projects/napkin)
+
 ## Using it
 
 - **Open:** rest the mouse on the paper in the bottom corner of any monitor. The note pops up ready to type.
