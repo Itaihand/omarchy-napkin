@@ -2,6 +2,32 @@
 
 var WEEK = 7 * 24 * 3600 * 1000
 
+// Limits on the history, far above real use. The file limit leaves room for the
+// text limit however it is encoded.
+var NOTE_LIMIT = 500
+var TEXT_LIMIT = 2000000
+var PIN_LIMIT = 40
+var FILE_LIMIT = 16000000
+
+// Keeps the history within its limits, letting go of the oldest loose notes.
+function fit(notes) {
+  var room = TEXT_LIMIT, left = NOTE_LIMIT, keep = {}
+  function take(n) {
+    if (left < 1 || n.text.length > room) return
+    keep[n.id] = true
+    room -= n.text.length
+    left--
+  }
+  notes.filter(function(n) { return !!n.pin }).forEach(take)
+  notes.filter(function(n) { return !n.pin }).forEach(take)
+  return notes.filter(function(n) { return keep[n.id] })
+}
+
+function whole(v, low, high) {
+  v = Number(v)
+  return isFinite(v) ? Math.max(low, Math.min(high, Math.trunc(v))) : 0
+}
+
 // Notes last a week, pinned ones until they are unpinned.
 function prune(notes, now) {
   return (Array.isArray(notes) ? notes : []).filter(function(n) {
@@ -27,19 +53,25 @@ function without(notes, id) {
 function parse(raw, now) {
   var data = {}
   try { data = JSON.parse(raw || "{}") || {} } catch (e) { data = {} }
-  function size(v) { return typeof v === "number" && isFinite(v) && v > 0 ? v : 0 }
+  function size(v) { return typeof v === "number" ? whole(v, 0, 20000) : 0 }
+  var seen = {}
   return {
     corner: data.corner === "right" ? "right" : "left",
     color: typeof data.color === "string" ? data.color : "white",
     width: size(data.width),
     height: size(data.height),
-    notes: prune(data.notes, now).map(function(n) {
-      var pin = n.pin, note = { id: String(n.id), text: n.text, at: n.at, color: typeof n.color === "string" ? n.color : "white" }
+    // Only notes with an ID this plugin could have made, each once.
+    notes: fit(prune(data.notes, now).filter(function(n) {
+      if (typeof n.id !== "string" || !/^[a-z0-9]{6,20}$/.test(n.id) || seen[n.id]) return false
+      return seen[n.id] = true
+    }).map(function(n) {
+      var pin = n.pin, note = { id: n.id, text: n.text, at: n.at, color: typeof n.color === "string" ? n.color : "white" }
       if (pin && typeof pin.screen === "string") {
-        note.pin = { screen: pin.screen, workspace: Number(pin.workspace) || 0, x: Number(pin.x) || 0, y: Number(pin.y) || 0, w: size(pin.w), h: size(pin.h) }
+        note.pin = { screen: pin.screen, workspace: whole(pin.workspace, 0, 1000000),
+          x: whole(pin.x, -100000, 100000), y: whole(pin.y, -100000, 100000), w: size(pin.w), h: size(pin.h) }
       }
       return note
-    })
+    }))
   }
 }
 

@@ -58,7 +58,7 @@ omarchy plugin add https://github.com/Itaihand/omarchy-napkin --enable
 
 ## What it stores
 
-Notes on screen live in memory, and only pinned ones are back after a restart. Every note, including thrown away ones, is also kept for 7 days (pinned ones for as long as they are pinned) in `~/.local/state/agentitai-napkin/history.json` so a crash loses nothing. The file is plain text in a folder only your user can read. Delete a single note for good from the history list.
+Notes on screen live in memory, and only pinned ones are back after a restart. Every note, including thrown away ones, is also kept for 7 days (pinned ones for as long as they are pinned) in `~/.local/state/agentitai-napkin/history.json` so a crash loses nothing. The file is plain text in a folder only your user can read. Delete a single note for good from the history list. If that folder is a link, or belongs to someone else, nothing is written and notes stay in memory only.
 
 The plugin has no network access. It adds a few runtime Hyprland rules for its own surfaces and windows: no slide-in animation, and no border, shadow, rounding or title bar on pinned napkins. It changes no configuration files.
 

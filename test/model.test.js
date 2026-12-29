@@ -1,7 +1,7 @@
 // Run with: node test/model.test.js
 const fs = require("fs"), path = require("path"), assert = require("assert")
 const source = fs.readFileSync(path.join(__dirname, "../Model.js"), "utf8").replace(".pragma library", "")
-const M = new Function(source + "; return { prune, upsert, without, parse, ago, resize, place }")()
+const M = new Function(source + "; return { prune, upsert, without, parse, ago, resize, place, fit, NOTE_LIMIT, TEXT_LIMIT }")()
 const now = 1e12, day = 864e5
 
 // A note lasts seven days, and blank ones are never kept.
@@ -16,10 +16,10 @@ assert.deepStrictEqual(M.upsert(notes, "a", " ", now).map(n => n.id), ["b"])
 assert.deepStrictEqual(M.without(notes, "b").map(n => n.id), ["a"])
 
 // A pinned note outlasts the week, and pinning or coloring keeps its age.
-const pinned = M.upsert(M.upsert([], "p", "x", now), "p", "x", now + 5, "pink", { screen: "A", workspace: 3, x: 1, y: 2, w: 0, h: 0 })
+const pinned = M.upsert(M.upsert([], "pinned1", "x", now), "pinned1", "x", now + 5, "pink", { screen: "A", workspace: 3, x: 1, y: 2, w: 0, h: 0 })
 assert.deepStrictEqual([pinned[0].at, pinned[0].color, pinned[0].pin.screen], [now, "pink", "A"])
 assert.strictEqual(M.prune(pinned, now + 30 * day).length, 1)
-assert.strictEqual(M.prune(M.upsert(pinned, "p", "x", now, "pink", null), now + 30 * day).length, 0)
+assert.strictEqual(M.prune(M.upsert(pinned, "pinned1", "x", now, "pink", null), now + 30 * day).length, 0)
 assert.deepStrictEqual(M.parse(JSON.stringify({ notes: pinned }), now + 30 * day).notes, pinned)
 
 // A broken or older history file still loads.
@@ -29,6 +29,16 @@ assert.strictEqual(M.parse('{"corner":"right","height":300}', now).height, 300)
 
 assert.deepStrictEqual(M.ago(now - 90 * 60000, now), { unit: "h", count: 1 })
 assert.deepStrictEqual(M.ago(now, now), { unit: "now", count: 0 })
+
+// A tampered history can't bring in odd IDs, places or amounts.
+const evil = { id: 'x" }) os.execute("touch /tmp/pwned") --', text: "hi", at: now, pin: { screen: "A", workspace: 1 } }
+assert.deepStrictEqual(M.parse(JSON.stringify({ notes: [evil, { ...evil, id: 7 }, { ...evil, id: "short" }] }), now).notes, [])
+const odd = M.parse(JSON.stringify({ width: 1e99, notes: [{ id: "abcdef12", text: "a", at: now, pin: { screen: "A", workspace: "3; x", x: "1e999", y: -5.7, w: -1 } }, { id: "abcdef12", text: "twin", at: now }] }), now)
+assert.deepStrictEqual([odd.width, odd.notes], [20000, [{ id: "abcdef12", text: "a", at: now, color: "white", pin: { screen: "A", workspace: 0, x: 0, y: -5, w: 0, h: 0 } }]])
+const many = Array.from({ length: 900 }, (_, i) => ({ id: "note" + (1000 + i), text: "t", at: now - i, ...(i === 899 ? { pin: { screen: "A" } } : {}) }))
+const fitted = M.fit(many)
+assert.ok(fitted.length === M.NOTE_LIMIT && fitted[0].id === "note1000" && fitted[fitted.length - 1].id === "note1899")
+assert.deepStrictEqual(M.fit([{ id: "big", text: "x".repeat(M.TEXT_LIMIT + 1) }, { id: "ok", text: "y" }]).map(n => n.id), ["ok"])
 
 // Resizing moves only the dragged edge, and stops at the minimum and the screen.
 const r = { x: 100, y: 100, w: 300, h: 200 }

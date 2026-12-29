@@ -71,7 +71,10 @@ Item {
   // it along when workspaces slide. Loose it is drawn on its monitor's surface.
   property bool floating: false
   readonly property real margin: Style.space(24)
-  readonly property string title: "Napkin " + noteId
+  // How the window rules find this window. Made up afresh every time, so nothing
+  // read from the history file ever becomes part of a compositor command.
+  readonly property string windowKey: host.newId()
+  readonly property string title: "Napkin " + windowKey
   readonly property size desk: host.sizeOf(onScreen)
   // Its size before pinning fixed it.
   property var looseSize: null

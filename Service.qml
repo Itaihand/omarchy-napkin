@@ -109,12 +109,15 @@ Item {
   // Runs one command after another; `then` gets its output.
   property var queue: []
   function ask(command, then) {
+    // Far more than ever wait at once; past it the answer is "don't know".
+    if (queue.length >= 64) return then("")
     queue.push({ command: command, then: then })
     if (!asker.running) next()
   }
   function next() {
     if (!queue.length) return
-    asker.command = queue[0].command
+    // At most three seconds and a megabyte for an answer.
+    asker.command = ["sh", "-c", "timeout 3 \"$@\" | head -c 1000000", "napkin"].concat(queue[0].command)
     asker.running = true
   }
   Process {
@@ -127,10 +130,11 @@ Item {
     }
   }
 
-  // The note's id and the numbers are the only things that go into the Lua.
+  // The title is made up by this shell (Note.windowKey) and the rest are whole
+  // numbers; nothing saved or typed goes into the Lua.
   function placeWindow(note, then) {
     var rule = "hl.window_rule({ name = \"" + note.title.replace(" ", "-") + "\", match = { title = \"^" + note.title + "$\" }"
-      + ", workspace = \"" + Number(note.workspace) + " silent\", no_initial_focus = true"
+      + ", workspace = \"" + Math.trunc(Number(note.workspace) || 0) + " silent\", no_initial_focus = true"
       + ", move = { " + Math.round(note.posX - note.margin) + ", " + Math.round(note.posY - note.margin) + " }"
       + ", size = { " + Math.round(note.cardWidth + note.margin * 2) + ", " + Math.round(note.cardHeight + note.margin * 2) + " } })"
     ask(["hyprctl", "eval", rule], () => then())
@@ -328,7 +332,12 @@ Item {
   function colored(name) { color = name; write() }
   function sized(w, h) { userWidth = w; userHeight = h; write() }
 
+  // Off when the folder or file can't be trusted; notes then live in memory only.
+  property bool storing: false
+
   function write() {
+    if (!storing) return
+    notes = Model.fit(notes)
     store.setText(JSON.stringify({ corner: corner, color: color, width: userWidth, height: userHeight, notes: notes }) + "\n")
   }
 
@@ -340,11 +349,27 @@ Item {
   }
   Timer { interval: 3600 * 1000; running: true; repeat: true; onTriggered: root.expire() }
 
-  // The directory is private and must exist before the first write.
+  // The folder must be ours alone before anything is read from it or written to
+  // it: a real directory and a real file, owned by this user, closed to others.
+  // The file is made here so that it starts out private; saving keeps its mode.
   Process {
     running: true
-    command: ["mkdir", "-p", "-m", "700", root.stateDir]
-    onExited: store.path = root.stateDir + "/history.json"
+    command: ["sh", "-c", `
+      umask 077
+      dir=$1 file=$1/history.json limit=$2
+      [ ! -L "$dir" ] && mkdir -p -- "$dir" && [ -d "$dir" ] && [ -O "$dir" ] && chmod 700 -- "$dir" || exit 1
+      if [ -e "$file" ] || [ -L "$file" ]; then
+        [ ! -L "$file" ] && [ -f "$file" ] && [ -O "$file" ] && chmod 600 -- "$file" || exit 1
+        # Too big to be ours: set aside rather than read or lost.
+        [ "$(stat -c %s -- "$file")" -le "$limit" ] || mv -f -- "$file" "$dir/history.oversized.json" || exit 1
+      fi
+      [ -e "$file" ] || : > "$file"
+    `, "napkin", root.stateDir, String(Model.FILE_LIMIT)]
+    onExited: code => {
+      if (code !== 0) return console.warn("napkin: " + root.stateDir + " is not a private folder of yours; notes will not be saved")
+      root.storing = true
+      store.path = root.stateDir + "/history.json"
+    }
   }
 
   FileView {
@@ -362,8 +387,10 @@ Item {
       root.userWidth = state.width
       root.userHeight = state.height
       // Keep anything typed before the file arrived.
+      var early = root.notes.length > 0
       root.notes = root.notes.concat(state.notes)
-      state.notes.filter(n => n.pin).reverse().forEach(n => {
+      if (early) root.write()
+      state.notes.filter(n => n.pin).slice(0, Model.PIN_LIMIT).reverse().forEach(n => {
         var note = root.add(n, "")
         note.appear(false)
         note.float()
