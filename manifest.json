@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "agentitai.napkin",
+  "name": "Napkin",
+  "version": "0.6.0",
+  "author": "Itai Handler",
+  "license": "MIT",
+  "description": "Floating Markdown scratch notes on paper napkins. Hover the bottom corner to unfold one and type; it follows you across workspaces and monitors, or pin it to a workspace.",
+  "kinds": [
+    "service"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml"
+  }
+}
