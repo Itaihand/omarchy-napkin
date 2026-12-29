@@ -2,7 +2,7 @@
 
 Floating Markdown scratch notes for the Omarchy shell. Move the mouse into the bottom corner, type, and take the note with you. It never sends anything: Enter is always a new line.
 
-![Napkin](preview.png)
+![Napkin: a note unfolds from the corner, one is pinned to a workspace, one is thrown away](preview.gif)
 
 More about it: [itai.is/projects/napkin](https://itai.is/projects/napkin)
 
