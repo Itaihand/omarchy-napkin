@@ -5,7 +5,7 @@
   "version": "0.6.3",
   "author": "Itai Handler",
   "license": "MIT",
-  "description": "Floating Markdown scratch notes on paper napkins. Hover the bottom corner to unfold one and type; it follows you across workspaces and monitors, or pin it to a workspace.",
+  "description": "Floating Markdown scratch notes on paper napkins. Hover the bottom corner to unfold one and type; it follows you across workspaces and monitors, or pin it to a workspace. Inspired by Napkin Notes for Mac by Gabriele Scotto di Vettimo.",
   "kinds": [
     "service"
   ],

@@ -1,5 +1,7 @@
 # Napkin Notes
 
+**The idea and the name come from [Napkin Notes](https://github.com/gsdv/napkin-notes), the Mac app by [Gabriele Scotto di Vettimo](https://gsdv.me).** This is a separate version for Omarchy, written from scratch. On a Mac? Get his: it is the original, it is open source, and its paper is a joy to drag around.
+
 Floating Markdown scratch notes for the Omarchy shell. Move the mouse into the bottom corner, type, and take the note with you. It never sends anything: Enter is always a new line.
 
 ![Napkin: a half-written message gets sent, then the same message is drafted on a napkin first](preview.gif)
@@ -81,7 +83,9 @@ rm -r ~/.local/state/agentitai-napkin
 
 ## Credits
 
-Inspired by the "Napkin Notes" demo by [@gabsdv](https://x.com/gabsdv/status/2137677495331962946).
+Gabriele Scotto di Vettimo ([gsdv.me](https://gsdv.me), [@gabsdv](https://x.com/gabsdv)) thought of drafting on a paper napkin, away from the send button, and made [Napkin Notes](https://github.com/gsdv/napkin-notes) for the Mac. The corner it comes out of, the folded paper, the way it follows your hand and the crumple when you throw it away are all his ideas; [this demo](https://x.com/gabsdv/status/2137677495331962946) is where this version started.
+
+This plugin contains none of his code. It is not made or endorsed by him, so please report its bugs here.
 
 ## License
 
